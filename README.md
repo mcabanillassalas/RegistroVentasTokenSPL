@@ -1,8 +1,7 @@
-# RegistroVentasAgent
+# RegistroVentasTokenSPL
 
-Este repositorio corresponde al Taller 1 y se llama `RegistroVentasAgent`.
-El remoto `origin` apunta a
-`https://github.com/mcabanillassalas/RegistroVentasAgent.git`.
+Este repositorio corresponde al Taller 2, el proyecto es `RegistroVentasTokenSPL`.
+URL: `https://github.com/mcabanillassalas/RegistroVentasTokenSPL.git`.
 
 Proyecto educativo de registro de ventas en Solana. Este repositorio reúne los dos proyectos originales del bootcamp:
 
@@ -19,28 +18,31 @@ El backend no es un servidor HTTP: una vez desplegado, sus instrucciones se ejec
 
 **Estado actual y mejoras propias:** se conserva ese flujo V1 y se agregaron dos mejoras funcionales en backend y frontend: **Inventario V2**, con productos, existencias, ventas por cantidad, ajustes y devoluciones con reposición; y **baja de clientes**, condicionada a que no existan ventas V1 ni V2 activas. La instrucción V2 se encuentra en el programa actualizado de Devnet y se reportó una inicialización exitosa. Los demás recorridos deben validarse manualmente antes de considerarlos plenamente probados.
 
+## Objetivo del proyecto RegistroVentasTokenSPL (Taller 2)
+
+Integrar un token de recompensas con el registro de ventas, identificando sus cuentas, autoridades y movimientos, y comprobar qué ocurre cuando varias instrucciones se ejecutan en una misma transacción.
+
 ## Estructura
 
 ```text
-RegistroVentasAgent/
+RegistroVentasTokenSPL/
 ├── backend/   # Programa Anchor y cliente de Solana Playground
 ├── frontend/  # Aplicación React/Vite, IDL y cliente TypeScript
 ├── agent/     # Agente de consulta Devnet, solo lectura (Taller 1)
+├── token/     # Proyecto de referencia SPL/Token-2022 (Taller 2)
+├── evidencias_taller2/ # capturas y registro de validación del Taller 2
+├── evidencias_taller2.md  # registro de evidencias del Taller 2
 ├── .gitignore
 ├── mejoras-funcionales.md # Diseño y límites de las mejoras funcionales
 ├── flujograma.md # Pasos de despliegue del backend y conexión del frontend
-├── plan-inicial.md # Historial y despliegue del proyecto
-├── plan-taller1.md # Integración del agente del Taller 1
 ├── README.md
-├── CHANGELOG.md # Historial de cambios del proyecto
-└── evidencia/ # carpeta de capturas de evidencia
+└── CHANGELOG.md # Historial de cambios del proyecto
 ```
 
 ## Evidencias
 
-En la carpeta **evidencia** se puede apreciar las capturas de las diversas fases
-de la implementacion build, deploy, upgrade. Asi como tambien evidencias de las 
-nuevas funcionalidades y registro de las transacciones en Solana Explorer.
+En la carpeta **evidencias_taller2** se conservan las capturas de build, deploy,
+registro y conversación del agente.
 
 ## Mejoras funcionales: inventario V2 y baja de clientes
 
@@ -101,8 +103,8 @@ El despliegue no se repite al cerrar o reiniciar el frontend. Para cambios futur
 Para desarrollo local del frontend, abre PowerShell:
 
 ```powershell
-cd D:\DevWayLearn\ProyectoTaller1\RegistroVentasAgent\frontend
-npm ci
+cd D:\DevWayLearn\ProyectoTaller2\RegistroVentasTokenSPL\frontend
+npm install
 npm run verificar
 npm run dev
 ```
@@ -130,9 +132,68 @@ npm start
 La prueba directa requiere un registro ya creado en el despliegue nuevo y
 valores exactos de `NEGOCIO` y `OWNER`. El agente carga solo `.env.taller1`;
 no carga el `.env` heredado ni requiere una clave privada. `LLM_MODE=online`
-permite elegir OpenAI o Groq con `LLM_PROVIDER`; `LLM_MODE=local` usa LM Studio.
-En modo en línea las consultas y los resultados de lectura se envían al
-proveedor elegido.
+permite elegir OpenAI o Groq con `LLM_PROVIDER`. LM Studio está disponible como
+alternativa técnica del taller, pero no se utiliza en esta entrega; el proveedor
+probado es Groq. En modo en línea las consultas y los resultados de lectura se
+envían al proveedor elegido.
+
+Validación registrada el 26 de noviembre de 2026:
+
+- `npm run typecheck`: pasó sin errores.
+- `npm test`: 7 pruebas pasaron.
+- `npm run prueba`: encontró `Cafe WayLearn D1`, 2 clientes y 2 ventas V1
+  activas por un monto total de 100 unidades.
+- `npm start` con Groq respondió desde la herramienta de lectura y registró
+  el empate entre Bodega Don Pepe y Ana Torroja.
+- La salida completa está en
+  [evidencias_taller1/agente-interaccion.md](./evidencias_taller1/agente-interaccion.md).
+- El estado global de evidencias completadas y pendientes, incluidos los pasos
+  reproducibles para las pruebas restantes, está en
+  [evidencias.md](./evidencias.md).
+
+## Cashback con Token-2022 (Taller 2)
+
+El Taller 2 integra una recompensa fungible con el flujo V1
+sin modificar el programa Rust, el IDL, el cliente Codama ni
+`frontend/src/solana/acciones.ts`.
+
+- Nueva vista `Cashback`: crea un mint Token-2022 con metadata, dos decimales,
+  reserva inicial y `PermanentDelegate`; permite pegar un mint existente y
+  consultar saldos sin firma.
+- La venta combina la instrucción `registrar_venta`, una ATA idempotente y
+  `TransferChecked` en una única transacción cuando se indica una wallet de
+  recompensa.
+- La devolución combina `hacer_devolucion` con la recuperación limitada al
+  saldo disponible mediante `PermanentDelegate`.
+- Si no se indica wallet de recompensa, las operaciones conservan las funciones
+  originales de `acciones.ts`.
+- La configuración de mint y porcentaje se guarda en `localStorage` por wallet
+  y no representa respaldo on-chain.
+
+Desde `frontend/`, instala y verifica con:
+
+```powershell
+npm install
+npm run verificar
+npm run dev
+```
+
+El proyecto de referencia `token/` se conserva como aplicación independiente
+para estudiar las operaciones SPL/Token-2022. No es necesario iniciarlo para
+usar el cashback integrado en el frontend principal:
+
+```powershell
+cd D:\DevWayLearn\ProyectoTaller2\RegistroVentasTokenSPL\token
+npm install
+npm run dev
+```
+
+PermanentDelegate permite al negocio mover tokens de cualquier ATA de ese mint;
+no registra un comprobante venta-cashback on-chain y no sustituye el valor ni el
+reembolso comercial. Cambiar el porcentaje afectará devoluciones futuras. Las
+pruebas reales de creación, venta, devolución y rechazos deben ejecutarse desde
+la interfaz con una wallet y SOL de Devnet. El estado reproducible de la
+integración está documentado en [evidencias_taller2.md](./evidencias_taller2.md).
 
 El backend está preparado para Solana Playground. `backend/src/lib.rs` conserva las instrucciones V1 y contiene la implementación V2. `backend/Cargo.toml` permite ejecutar pruebas locales, pero este directorio no es un workspace Anchor completo. El archivo `backend/tests/anchor.test.ts` sigue siendo una plantilla de clase que invoca `initialize`, instrucción que no pertenece a RegistroVentas; no lo uses como prueba de las operaciones V2.
 
@@ -153,13 +214,3 @@ No es necesario dejar un validador local de WSL ejecutándose para utilizar el d
 - No subas archivos `.env.local` ni otros archivos con configuración privada. El `.env.example` del frontend solo muestra la variable pública de RPC.
 - No subas `node_modules`, `dist`, `target`, ledgers de validadores locales ni archivos temporales de desarrollo; están excluidos por `.gitignore`.
 - Esta es una base educativa para Devnet, no una aplicación auditada para producción.
-
-## Publicar cambios en GitHub
-
-El repositorio ya tiene configurado `origin` con
-`https://github.com/mcabanillassalas/RegistroVentasAgent.git`. Comprueba la URL
-con `git remote -v`. Para publicar cambios desde la raíz
-`D:\DevWayLearn\ProyectoTaller1\RegistroVentasAgent`, revisa `git status`,
-prepara solo los archivos del cambio, inspecciona el diff y luego crea y publica
-el commit con `git push`. No agregues `.env`, `.env.taller1`, claves, wallets ni
-archivos temporales.
